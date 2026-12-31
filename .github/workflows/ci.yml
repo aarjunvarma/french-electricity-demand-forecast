@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: ruff check .
+      - run: python -m unittest -v
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t demand-forecast .
+      - name: Run the app script inside the image
+        run: >
+          docker run --rm demand-forecast python -c "from streamlit.testing.v1 import AppTest;
+          app = AppTest.from_file('app.py', default_timeout=120).run();
+          assert not app.exception, app.exception"
+      - name: Start the container and check its health endpoint
+        run: |
+          docker run -d -p 8501:8501 demand-forecast
+          curl --fail --silent --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8501/_stcore/health
