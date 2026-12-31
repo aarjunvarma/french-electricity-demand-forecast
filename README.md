@@ -6,6 +6,8 @@
 
 Forecasts France's national electricity demand for the next 24 hours from public RTE data, and serves the forecast in a web app.
 
+**[Open the live app](https://french-demand-forecast.streamlit.app)**
+
 ![The app: measured demand and the next 24 hours](docs/app.jpg)
 
 ## Results
