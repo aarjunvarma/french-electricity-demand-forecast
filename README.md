@@ -97,4 +97,4 @@ python -m unittest -v
 
 ## Data and credits
 
-Data: [eCO2mix](https://odre.opendatasoft.com/) by RTE, published on the ODRE open data site under its own licence.
+Data: [eCO2mix](https://odre.opendatasoft.com/) by RTE, from the ODRE open data site, under the [Licence Ouverte v2.0 (Etalab)](https://www.etalab.gouv.fr/wp-content/uploads/2017/04/ETALAB-Licence-Ouverte-v2.0.pdf). `model/snapshot.csv` is a 30-day extract of it. The MIT licence covers the code only.
