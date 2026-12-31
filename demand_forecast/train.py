@@ -79,7 +79,7 @@ def main():
         "test_from": str(table.index[0].date()),
         "test_to": str(table.index[-1].date()),
         "test_hours": len(table),
-        "settings": dict(zip(["max_iter", "learning_rate", "max_leaf_nodes"], best)),
+        "settings": dict(zip(["max_iter", "learning_rate", "max_leaf_nodes"], best, strict=True)),
         **{name: errors(table["actual"], table[name]) for name in ["baseline", "model", "rte"]},
     }
 

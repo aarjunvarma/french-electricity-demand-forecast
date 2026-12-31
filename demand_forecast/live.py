@@ -1,7 +1,7 @@
 """Latest demand from RTE's real-time dataset, with a saved snapshot as fallback."""
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -12,7 +12,7 @@ API = "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/eco2mix-n
 
 def recent_demand():
     """Last 12 days of 15-minute readings, as hourly means of complete hours."""
-    since = (datetime.now(timezone.utc) - timedelta(days=12)).strftime("%Y-%m-%d")
+    since = (datetime.now(UTC) - timedelta(days=12)).strftime("%Y-%m-%d")
     query = urllib.parse.urlencode(
         {"select": "date_heure,consommation", "where": f"consommation is not null and date_heure>='{since}'"}
     )
