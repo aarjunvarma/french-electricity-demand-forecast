@@ -1,0 +1,22 @@
+{
+  "test_from": "2026-01-01",
+  "test_to": "2026-12-31",
+  "test_hours": 8739,
+  "settings": {
+    "max_iter": 1000,
+    "learning_rate": 0.03,
+    "max_leaf_nodes": 63
+  },
+  "baseline": {
+    "mae_mw": 3395,
+    "mape_pct": 6.41
+  },
+  "model": {
+    "mae_mw": 1462,
+    "mape_pct": 2.73
+  },
+  "rte": {
+    "mae_mw": 1311,
+    "mape_pct": 2.59
+  }
+}
