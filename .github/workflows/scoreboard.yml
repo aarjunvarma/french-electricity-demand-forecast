@@ -1,0 +1,46 @@
+name: Scoreboard
+
+# Saves tomorrow's forecast and scores past days, every evening before midnight in Paris.
+# Several times a day because GitHub may start a scheduled job late; a saved forecast is never rewritten.
+on:
+  schedule:
+    - cron: "17 19 * * *"
+    - cron: "17 20 * * *"
+    - cron: "47 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: scoreboard
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Open the data branch
+        run: |
+          if git ls-remote --exit-code --heads origin scoreboard-data; then
+            git fetch origin scoreboard-data
+            git worktree add -B scoreboard-data "$RUNNER_TEMP/data" FETCH_HEAD
+          else
+            git worktree add --orphan -b scoreboard-data "$RUNNER_TEMP/data"
+          fi
+      - run: python -m demand_forecast.scoreboard "$RUNNER_TEMP/data"
+      - name: Commit the new files
+        working-directory: ${{ runner.temp }}/data
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git -c user.name=aarjunvarma -c user.email=186549741+aarjunvarma@users.noreply.github.com \
+              commit -m "data: update scoreboard"
+            git push origin scoreboard-data
+          fi

@@ -22,6 +22,21 @@ Tested on 8,739 hours of 2026 that were not used for training or for choosing se
 
 The model cuts the baseline's error by more than half. RTE's own forecast is still better.
 
+## Daily scoreboard: this model against RTE
+
+Each evening a [scheduled job](.github/workflows/scoreboard.yml) forecasts the next day and saves it, with RTE's day-ahead forecast, on the [`scoreboard-data`](https://github.com/aarjunvarma/french-electricity-demand-forecast/tree/scoreboard-data) branch. The commit time shows it was made before the day began. Once the day's demand is published, the forecast with the lower mean absolute percentage error wins. Days with no forecast are shown as missed.
+
+The evening forecast uses a second model, because the last hours of the day are not measured yet. It sees demand up to 19:00 Paris time the day before, and is trained the same way. Backtest on 363 days of 2026, which were not used for training:
+
+| | This model | RTE |
+|---|---:|---:|
+| Average daily error | 2.90% | 2.59% |
+| Days closer to actual demand (1 tie) | 200 | 162 |
+
+RTE is more accurate on average, while this model is closer on more days: its bad days are worse. RTE may also make its forecast earlier in the day, with older data, so the day count flatters this model.
+
+Scores use the demand published when the day is first complete. GitHub switches off scheduled jobs in a public repository after 60 days without activity.
+
 ## Pipeline
 
 ```mermaid
@@ -45,7 +60,7 @@ flowchart LR
 ## Project structure
 
 ```
-demand_forecast/   features, training and live data
+demand_forecast/   features, training, live data and the scoreboard
 app.py             Streamlit app
 sql/               schema and analysis queries
 scripts/           data download

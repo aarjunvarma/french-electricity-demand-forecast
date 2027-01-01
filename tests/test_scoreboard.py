@@ -83,6 +83,7 @@ class RunTests(unittest.TestCase):
         self.run_at("2027-01-10 00:05", "2027-01-09 23:00")
         self.run_at("2027-01-10 12:00", "2027-01-10 11:00")
         self.assertEqual(self.files(), [])
+        self.assertFalse((self.folder / "scores.csv").exists())  # nothing is "missed" before the first forecast
 
     def test_an_evening_run_saves_tomorrow_once_with_rte(self):
         self.run_at("2027-01-09 20:30", "2027-01-09 19:00")

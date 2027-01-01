@@ -89,8 +89,10 @@ def update_scores(folder, data, now):
     done = set(scores["day"])
     today = now.tz_convert(PARIS).date()
     saved = {date.fromisoformat(p.stem): p for p in (folder / "forecasts").glob("*.csv")}
+    if not saved:
+        return  # the record starts with the first saved forecast
     rows = []
-    day = min(saved, default=today)
+    day = min(saved)
     while day <= today:
         if str(day) not in done:
             if day not in saved:
