@@ -8,6 +8,7 @@ from datetime import date, timedelta
 import pandas as pd
 
 HOUR = pd.Timedelta(hours=1)
+CUTOFF_HOUR = 19  # a day-ahead forecast only sees demand measured before 19:00 Paris the day before
 
 
 def easter(year):
@@ -47,6 +48,23 @@ def make_features(demand):
         },
         index=demand.index,
     )
+
+
+def day_ahead_features(demand):
+    """Features for forecasting a whole Paris day the evening before, used for training and serving."""
+    demand = demand.asfreq("h")
+    days = demand.index.tz_convert("Europe/Paris").tz_localize(None).normalize()
+    cutoff = (days - pd.Timedelta(days=1) + pd.Timedelta(hours=CUTOFF_HOUR)).tz_localize("Europe/Paris")
+    cutoff = cutoff.tz_convert("UTC")
+
+    def at_cutoff(series):
+        return series.reindex(cutoff - HOUR).set_axis(demand.index)
+
+    features = make_features(demand)
+    features["lag_24h"] = features["lag_24h"].where(demand.index - 24 * HOUR < cutoff)
+    features["mean_24h"] = at_cutoff(demand.rolling(24, min_periods=20).mean())
+    features["mean_168h"] = at_cutoff(demand.rolling(168, min_periods=150).mean())
+    return features
 
 
 def next_24_hours(model, demand):

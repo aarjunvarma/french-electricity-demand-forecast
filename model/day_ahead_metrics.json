@@ -1,0 +1,8 @@
+{
+  "test_days": 363,
+  "model_mape": 2.9,
+  "rte_mape": 2.59,
+  "model_wins": 200,
+  "rte_wins": 162,
+  "tie_wins": 1
+}

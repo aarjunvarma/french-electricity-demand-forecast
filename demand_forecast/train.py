@@ -11,7 +11,8 @@ import joblib
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from demand_forecast.features import make_features
+from demand_forecast.features import day_ahead_features, make_features
+from demand_forecast.scoreboard import score_day
 
 ROOT = Path(__file__).resolve().parents[1]
 # The newest hour may be incomplete, so it is left out.
@@ -44,6 +45,28 @@ def fit(features, target, max_iter, learning_rate, max_leaf_nodes):
 def errors(actual, predicted):
     diff = (actual - predicted).abs()
     return {"mae_mw": round(float(diff.mean())), "mape_pct": round(float(100 * (diff / actual).mean()), 2)}
+
+
+def train_day_ahead(data, settings):
+    """The scoreboard's model: trained like the 24-hour one, but on what is known the evening before."""
+    demand = data["consumption_mw"]
+    features = day_ahead_features(demand)
+    known, test = slice("2023-01-09", "2025-12-31"), slice("2026-01-01", None)
+    model = fit(features[known], demand[known], *settings)
+    forecast = pd.Series(model.predict(features[test]), index=demand[test].index)
+    actual, rte = demand[test], data.loc[test, "rte_forecast_mw"]
+    # Score whole Paris days, exactly as the live scoreboard does.
+    days = forecast.groupby(forecast.index.tz_convert("Europe/Paris").date)
+    results = [r for _, day in days if len(day) >= 23 and (r := score_day(day, actual, rte))]
+    metrics = {
+        "test_days": len(results),
+        **{f"{name}_mape": round(sum(r[f"{name}_mape"] for r in results) / len(results), 2)
+           for name in ["model", "rte"]},
+        **{f"{name}_wins": sum(r["winner"] == name for r in results) for name in ["model", "rte", "tie"]},
+    }
+    joblib.dump(model, ROOT / "model" / "day_ahead.joblib", compress=3)
+    (ROOT / "model" / "day_ahead_metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    print(json.dumps(metrics, indent=2))
 
 
 def main():
@@ -89,6 +112,7 @@ def main():
     demand.tail(24 * 30).rename("consumption_mw").to_csv(folder / "snapshot.csv", index_label="hour_utc")
     (folder / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     print(json.dumps(metrics, indent=2))
+    train_day_ahead(data, best)
 
 
 if __name__ == "__main__":
